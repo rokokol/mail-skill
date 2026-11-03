@@ -127,7 +127,7 @@ def test_a_long_action_is_not_reported_as_a_stuck_service(tmp_path, monkeypatch,
     monkeypatch.setenv("MAIL_TIMEOUT", "0.2")
     try:
         status = within(
-            10, lambda: mail.main(["read", "--mailbox", "work", "--socket", path])
+            5, lambda: mail.main(["read", "--mailbox", "work", "--socket", path])
         )
     finally:
         for connection in accepted:
@@ -148,7 +148,7 @@ def test_a_server_that_is_down_is_not_reported_as_a_stuck_service(
     monkeypatch.setenv("MAIL_TIMEOUT", "0.2")
     try:
         status = within(
-            10, lambda: mail.main(["read", "--mailbox", "work", "--socket", path])
+            5, lambda: mail.main(["read", "--mailbox", "work", "--socket", path])
         )
     finally:
         for connection in accepted:
@@ -168,7 +168,7 @@ def test_a_service_that_answers_nothing_is_named_for_a_restart(
     monkeypatch.setenv("MAIL_TIMEOUT", "0.2")
     try:
         status = within(
-            15, lambda: mail.main(["read", "--mailbox", "work", "--socket", path])
+            5, lambda: mail.main(["read", "--mailbox", "work", "--socket", path])
         )
     finally:
         for connection in accepted:
@@ -186,7 +186,7 @@ def test_a_send_is_not_repeated_blindly(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("MAIL_TIMEOUT", "0.2")
     try:
         within(
-            10,
+            5,
             lambda: mail.main(
                 [
                     "send",
