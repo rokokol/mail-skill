@@ -54,6 +54,26 @@ def test_a_quiet_round_publishes_nothing_again():
     assert published == []
 
 
+# A fault the loop does not name must not end the thread: nothing downstream counts the
+# messages a dead watcher never publishes, so it is named and retried instead
+def test_a_round_that_fails_for_an_unknown_reason_keeps_the_watcher_running(
+    monkeypatch, capsys
+):
+    server, watcher, published = make()
+    watcher.connect()
+    rounds = []
+
+    def broken():
+        rounds.append(1)
+        raise RuntimeError("the server answered nothing usable")
+
+    monkeypatch.setattr(watcher, "step", broken)
+    watcher.run(rounds=2, retry_seconds=0)
+    assert len(rounds) == 2, "the watcher died on the first fault it had no name for"
+    assert "RuntimeError" in (watcher.last_error or "")
+    assert "the server answered nothing usable" in capsys.readouterr().err
+
+
 def test_idle_is_renewed_within_the_servers_timeout():
     server, watcher, _ = make()
     watcher.connect()

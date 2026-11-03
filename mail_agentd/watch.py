@@ -11,6 +11,7 @@ a subscription to that mailbox is refused with the reason, so nobody waits on a 
 that is not happening.
 """
 
+import sys
 import threading
 
 from . import client
@@ -33,6 +34,7 @@ class Watcher:
         self._mark = None
         self._uidvalidity = None
         self.unsupported = None
+        self.last_error = None
         self.stopped = threading.Event()
 
     @property
@@ -106,6 +108,17 @@ class Watcher:
                 return
             except client.LOST:
                 self._session = None
+                self.stopped.wait(retry_seconds)
+            except Exception as unexpected:
+                # A fault nobody named still has to be retried: a thread that dies leaves
+                # this mailbox pushing nothing, and no counter anywhere says so
+                self.last_error = f"{type(unexpected).__name__}: {unexpected}"
+                self._session = None
+                print(
+                    f"watch {self.name}: {self.last_error}; retrying in {retry_seconds}s",
+                    file=sys.stderr,
+                    flush=True,
+                )
                 self.stopped.wait(retry_seconds)
 
     def stop(self):

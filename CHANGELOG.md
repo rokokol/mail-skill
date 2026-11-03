@@ -14,6 +14,7 @@ Kept in the shape of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), d
 
 ### Fixed
 
+- A watcher whose IDLE session failed for a reason the loop had no name for ended its thread, and the mailbox then pushed nothing with no counter anywhere saying so. The fault is named in the journal and the session is opened again, as a lost connection already was
 - `mail.py` had no deadline of its own, so a service that took the socket and wrote nothing left every call hanging until a timeout somebody else owned. Each action now has the patience its work needs: 60 seconds by default, 120 for a listing or a read, 180 for a send, 300 for `media` and a bulk change, and `$MAIL_TIMEOUT` over all of them. A call that still ends at its deadline asks `ping` whether the server answers, so a running action is reported as still working, a dead server as one to wait for, and only a service that answers nothing is named for a restart. Exit code 3 tells no answer in time apart from a refusal and from a socket nobody listens on
 
 ## 2026-10-28
