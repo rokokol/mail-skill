@@ -84,7 +84,9 @@ def read(options, since=None, limit=BATCH):
     request = {"action": "read", "mailbox": options.mailbox, "limit": limit}
     if since is not None:
         request["since_uid"] = since
-    answer = mail.ask(options.socket, request)
+    answer = mail.ask(
+        options.socket, request, deadline=mail.patience("read")
+    )
     if not answer.get("ok"):
         raise Refused(answer.get("error"))
     return answer["result"]

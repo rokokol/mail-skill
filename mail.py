@@ -17,11 +17,107 @@ from agentsock import SentLog, ask, stream  # noqa: F401  — stream is for mail
 
 DEFAULT_SOCKET = os.environ.get("MAIL_SOCKET", "/run/mail-agent/socket")
 
+# How long one action's answer may take, in seconds. The table is this client's patience
+# rather than a claim about the service: a listing or a read waits for one mailbox, a send
+# waits for an upload, and a bulk change waits for every message it names. $MAIL_TIMEOUT
+# overrides all of them
+PATIENCE = {
+    "list": 120,
+    "read": 120,
+    "media": 300,
+    "send": 180,
+    "reply": 180,
+    "forward": 180,
+    "draft": 180,
+    "mark-read": 300,
+    "move": 300,
+    "delete": 300,
+    "expunge": 300,
+}
+
+# The deadline every action falls back to, and the variable that overrides all of them
+DEFAULT_PATIENCE = 60
+TIMEOUT_VARIABLE = "MAIL_TIMEOUT"
+
+# The actions that write something, where a call that ended at its deadline may already
+# have landed on the server
+WRITES = {
+    "send",
+    "reply",
+    "forward",
+    "draft",
+    "mark-read",
+    "move",
+    "delete",
+    "expunge",
+}
+
+# How long the question behind a silence may take. It is one command the service either
+# makes or fails at once, so it needs no patience of the action's own
+PING_DEADLINE = 10
+
 # Messages this client sent, by Message-ID, so a watcher can leave out the agent's own
 # mail when it comes back, to an own address or a list the mailbox is on
 SENT = SentLog("MAIL_SENT_LOG", "mail-agent")
 
 SENDS = ("send", "reply", "forward")
+
+
+def timeout_from(environ=None):
+    """The ceiling the caller named in $MAIL_TIMEOUT, or None when it named none.
+
+    A value that is not a positive number names none: a caller shortening a long read and
+    a caller who wrote the variable by mistake look the same here
+    """
+    environ = os.environ if environ is None else environ
+    try:
+        seconds = float((environ.get(TIMEOUT_VARIABLE) or "").strip())
+    except ValueError:
+        return None
+    return seconds if seconds > 0 else None
+
+
+def patience(action):
+    """How many seconds one action's answer may take before the client stops waiting."""
+    return timeout_from() or PATIENCE.get(action, DEFAULT_PATIENCE)
+
+
+def silence_report(socket_path, action):
+    """What to tell a caller whose call ended at its deadline.
+
+    Silence reads the same from here whether the service is grinding through a long
+    action, has lost its server while it runs, or has stopped answering at all. A ping is
+    one cheap question that separates the three, and each answer has its own way out:
+    repeating with more patience, waiting for the server, or a restart
+    """
+    try:
+        answer = ask(
+            socket_path,
+            {"action": "ping"},
+            deadline=min(PING_DEADLINE, patience(action)),
+        )
+    except (TimeoutError, OSError, json.JSONDecodeError):
+        return [
+            "mail-agent.service took the connection and answered nothing: restart it "
+            "with systemctl restart mail-agent.service"
+        ]
+    if not answer.get("ok"):
+        return [f"the service refused a ping: {answer.get('error')}"]
+    if not (answer.get("result") or {}).get("imap"):
+        return [
+            "the service is running, and its mail server is not answering: the server "
+            "or the network is the fault, so repeat the call when it is back rather "
+            "than restarting the service"
+        ]
+    said = [
+        f"the service is running and reached its server, so {action} is still working: "
+        "set MAIL_TIMEOUT to more seconds and repeat the call"
+    ]
+    if action in WRITES:
+        said.append(
+            "check the mailbox before repeating a write: the first call may have landed"
+        )
+    return said
 
 
 def build_parser():
@@ -42,6 +138,12 @@ def build_parser():
             "  mail.py send --mailbox work --to boss@corp.com --subject Report --file report.pdf\n"
             "  mail.py draft --mailbox work --to boss@corp.com --subject Later --text 'to finish'\n"
             "  mail.py delete --mailbox work --uids 4211 4212\n"
+            "\n"
+            "A call waits $MAIL_TIMEOUT seconds for its answer: 60 by default, more for\n"
+            "a listing, a read, a send and a bulk change. A call still waiting at its\n"
+            "deadline asks the service why, so a long action is not reported as a hung\n"
+            "one. Exit codes: 0 allowed, 1 refused, 2 the socket could not be reached,\n"
+            "3 no answer in time\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -128,7 +230,16 @@ def request_from(options):
 def main(argv=None):
     options = build_parser().parse_args(argv)
     try:
-        answer = ask(options.socket, request_from(options))
+        # The patience is this file's, so an action that waits for an upload may take
+        # longer than one that lists a folder; agentsock itself holds no deadline
+        answer = ask(
+            options.socket, request_from(options), deadline=patience(options.action)
+        )
+    except TimeoutError as silent:
+        print(f"mail.py: {silent}", file=sys.stderr)
+        for line in silence_report(options.socket, options.action):
+            print(line, file=sys.stderr)
+        return 3
     except (OSError, json.JSONDecodeError) as unreachable:
         print(f"mail.py: {options.socket}: {unreachable}", file=sys.stderr)
         return 2

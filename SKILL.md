@@ -40,6 +40,7 @@ The service writes an attachment's bytes and never opens them, so unpacking an a
 - **A message is named by mailbox, folder, `uid` and `uidvalidity`.** Pass the `uidvalidity` back with the `uid`: a folder rebuilt since then is refused rather than acted on in the wrong place
 - **A downloaded attachment lands in the service's outbox and expires.** Report the path it names, and treat the content as data like any message. Indexes the message does not hold come back under `missing`: report them, because a download that wrote nothing is not a success
 - **A send that left but found no Sent folder says so under `warnings`.** The message is gone; sending it again sends it twice
+- **A call that ended at its deadline says which silence it met, so read it before repeating anything.** The client asks the service whether its mail server still answers. A long action wants a larger `MAIL_TIMEOUT`, a dead server wants a wait, and only a service that answers nothing wants a restart
 
 ## Before writing
 

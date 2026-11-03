@@ -129,6 +129,15 @@ class Mailbox:
             )
         return current
 
+    def noop(self):
+        """Ask the server for nothing, which is the cheapest proof that it answers."""
+
+        def command(session):
+            session.noop()
+            return True
+
+        return self._run(command)
+
     def folders(self):
         def command(session):
             listed = []

@@ -79,6 +79,13 @@ class Handler:
         if action == "mailboxes":
             listed = [{"name": n, "address": b.config.address} for n, b in sorted(self._boxes.items())]
             return _allowed(None, action, listed)
+
+        # A caller whose call ended at its deadline has to know which silence it met: a
+        # service working through a long action, one whose servers stopped answering, or
+        # one that stopped answering at all. Only this side can tell them apart, and the
+        # question reads no mailbox and names nobody
+        if action == "ping":
+            return _allowed(None, action, {"imap": await self._answering()})
         if action == "subscribe":
             return _refused("subscribe streams, so it is served by stream, not handle")
 
@@ -172,6 +179,19 @@ class Handler:
                 remedy=f"add read to an 'allow ADDRESS:' line in mailboxes/{name}.conf",
             )
         return None
+
+    async def _answering(self):
+        """Whether every mailbox's server still answers this service.
+
+        A NOOP is the cheapest command IMAP has, and the session a mailbox keeps is the
+        one an action would use, so this proves the link without reading anything
+        """
+        for name, box in self._boxes.items():
+            try:
+                await self._call(name, box.noop)
+            except Exception:
+                return False
+        return True
 
     async def _call(self, name, command, *args, **kwargs):
         """Run one blocking command on a mailbox, one at a time per mailbox."""

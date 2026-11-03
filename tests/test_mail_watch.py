@@ -44,7 +44,7 @@ def serve(monkeypatch, held, pushed=(), last=None, uidvalidity=1000):
     """Answer reads from `held`, a subscription with `pushed`, and record the order."""
     order = []
 
-    def ask(socket, request):
+    def ask(socket, request, deadline=None):
         order.append("read")
         since = request.get("since_uid")
         shown = [m for m in held if since is None or m["uid"] > since]
@@ -114,7 +114,7 @@ def test_a_page_of_withheld_mail_is_stepped_over(monkeypatch, capsys):
     ]
     asked = []
 
-    def ask(socket, request):
+    def ask(socket, request, deadline=None):
         asked.append(request["since_uid"])
         return {"ok": True, "result": pages[len(asked) - 1]}
 

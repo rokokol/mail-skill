@@ -21,7 +21,7 @@ spec.loader.exec_module(cli)
 def answering(monkeypatch, answer):
     asked = []
 
-    def ask(socket, request):
+    def ask(socket, request, deadline=None):
         asked.append(request)
         return answer
 
