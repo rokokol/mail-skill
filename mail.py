@@ -99,7 +99,7 @@ def silence_report(socket_path, action):
     except (TimeoutError, OSError, json.JSONDecodeError):
         return [
             "mail-agent.service took the connection and answered nothing: restart it "
-            "with systemctl restart mail-agent.service"
+            "with sudo systemctl restart mail-agent.service"
         ]
     if not answer.get("ok"):
         return [f"the service refused a ping: {answer.get('error')}"]

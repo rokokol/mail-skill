@@ -177,7 +177,9 @@ def test_a_service_that_answers_nothing_is_named_for_a_restart(
     printed = capsys.readouterr().err
     assert status == 3
     assert "mail-agent.service" in printed
-    assert "systemctl restart" in printed
+    # The command has to be one the caller can run: polkit refuses a plain restart for
+    # the account that reads the socket
+    assert "sudo systemctl restart mail-agent.service" in printed
 
 
 def test_a_send_is_not_repeated_blindly(tmp_path, monkeypatch, capsys):
