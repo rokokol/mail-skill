@@ -4,7 +4,7 @@
 vendor-sync.sh rokokol/ci-skill templates/vendor-sync.sh 2fd1ba2e37b9a1938bee26e204751704de3ce620 1095262478484520267758a24b7ea9e057ca5204
 check-pins.sh rokokol/ci-skill templates/check-pins.sh 2fd1ba2e37b9a1938bee26e204751704de3ce620 c86f8288606d532f7982206eea8e8a310315d7f6
 .github/workflows/vendor-sync.yml rokokol/ci-skill templates/github/workflows/vendor-sync.yml 2fd1ba2e37b9a1938bee26e204751704de3ce620 a5bde77f98d55a43b2c993f4c96a952e0b68010d manual
-check-sh.sh rokokol/bash-best-practices-skill check-sh.sh 1045482d25b5f2ec63655c62a45ca3961317c00d 37cb4b54dc245288c711b9665c9b4aedc496b1ce
+check-sh.sh rokokol/bash-best-practices-skill check-sh.sh 119c1be4b933701aba15726a4ccd98441869778b 494e0aa48e7ab07ea7f510784b20300951ea0394
 check-skill.sh rokokol/skill-authoring-skill check-skill.sh 9f431bc8c3f5cbcba09363827c4ca81aec847b21 5d4d4103f7e936fa21736c4d6d14c3fb297e9995
 tests/t.sh rokokol/tests-skill t.sh 9fcde010a74664014fdd1bf54cad3dc47b565430 5f7deb30e49cbebca1f0bf0e36ce2c2d481e91af
 tests/markers/ rokokol/tests-skill markers/ 47a70e65a77bf5ffd39a5d90f2caefa669eb59fb 65d141bbf07ecb99a3bd6ebfe4e0d3050a2c1ab4
